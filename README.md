@@ -1,5 +1,22 @@
 # HNS 人机训练 / HNS Boot Trainer
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-0.1%20Beta-blue?style=for-the-badge" alt="Version 0.1 Beta">
+  <img src="https://img.shields.io/badge/AMXX-1.10-blue?style=for-the-badge" alt="AMX Mod X 1.10">
+  <img src="https://img.shields.io/badge/CS%201.6-ReHLDS-orange?style=for-the-badge" alt="CS 1.6 / ReHLDS">
+  <img src="https://img.shields.io/badge/License-GPL--3.0-green?style=for-the-badge" alt="License GPL-3.0">
+  <img src="https://img.shields.io/badge/Platform-Windows-lightgrey?style=for-the-badge" alt="Platform Windows">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/github/stars/GTRhns/HNS-Boot-Trainer?style=flat-square" alt="GitHub Stars">
+  <img src="https://img.shields.io/github/forks/GTRhns/HNS-Boot-Trainer?style=flat-square" alt="GitHub Forks">
+  <img src="https://img.shields.io/github/issues/GTRhns/HNS-Boot-Trainer?style=flat-square" alt="GitHub Issues">
+</p>
+
+<p align="center">
+  <img src="assets/preview.jpg" alt="HNS Boot Trainer 预览图" width="100%">
+</p>
+
 **版本 / Version：0.1 Beta**
 
 CS 1.6 / AMX Mod X 的 HNS（Hide & Seek）双人、三人、四人训练陪练插件。通过游戏内菜单或命令放置 AI 陪练，进行普通跳、顶墙跳、DuckBug、顶头跳和叠人接力训练。
