@@ -19,6 +19,8 @@
 
 **版本 / Version：0.1 Beta**
 
+**作者 / Author：LINNA**
+
 CS 1.6 / AMX Mod X 的 HNS（Hide & Seek）双人、三人、四人训练陪练插件。通过游戏内菜单或命令放置 AI 陪练，进行普通跳、顶墙跳、DuckBug、顶头跳和叠人接力训练。
 
 本开源包基于用户提供的 **BOOT HNS 2.6 源码**整理，仅将插件版本标识改为 `0.1 Beta`；不包含后续服务器定制（训练模式门禁、存点恢复、乱生修复等）改动。使用前请先阅读下方“已知限制”。
@@ -175,5 +177,5 @@ LICENSE                            # GPL-3.0
 
 ## 致谢 / Credits
 
-- 原始插件：HNS Boot Trainer（作者 Boot Training）。
-- 本包：0.1 Beta 开源整理版（原 2.6 源码仅更新版本标识）。
+- 原始插件：HNS Boot Trainer（作者 LINNA）。
+- 本包：0.1 Beta 开源整理版（作者 LINNA；原 2.6 源码仅更新版本标识与作者字段）。

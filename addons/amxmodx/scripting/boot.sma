@@ -44,7 +44,7 @@ new jumpLimit[PAIRS],stackDone[PAIRS],again10[PAIRS],catch10[PAIRS]
 new Float:contactSince[PAIRS],Float:firstTakeoff[PAIRS]
 new const stackOrders[][]={"底层先跳","上层先跳"}
 public plugin_init(){
-    register_plugin("HNS Boot Trainer","0.1 Beta","Boot Training")
+    register_plugin("HNS Boot Trainer","0.1 Beta","LINNA")
     register_menucmd(register_menuid("BootTraining26"),1023,"choose")
     register_clcmd("boot_group","groupCmd")
     register_clcmd("boot","openMenu")

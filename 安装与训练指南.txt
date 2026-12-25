@@ -1,4 +1,5 @@
 BOOT 0.1 Beta  |  CS 1.6 HNS 双人 / 三人 / 四人训练
+作者：LINNA
 
 01  安装与升级
 把 addons 合并进服务器 cstrike 目录，覆盖旧版同名文件，换图或重新开服。
