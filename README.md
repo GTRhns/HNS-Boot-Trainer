@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/CS%201.6-ReHLDS-orange?style=for-the-badge" alt="CS 1.6 / ReHLDS">
   <img src="https://img.shields.io/badge/License-GPL--3.0-green?style=for-the-badge" alt="License GPL-3.0">
   <img src="https://img.shields.io/badge/Platform-Windows-lightgrey?style=for-the-badge" alt="Platform Windows">
+  <img src="https://img.shields.io/badge/Author-LINNA-purple?style=for-the-badge" alt="Author LINNA">
 </p>
 <p align="center">
   <img src="https://img.shields.io/github/stars/GTRhns/HNS-Boot-Trainer?style=flat-square" alt="GitHub Stars">
@@ -174,8 +175,3 @@ LICENSE                            # GPL-3.0
 ## 许可 / License
 
 本项目以 **GNU General Public License v3.0 (GPL-3.0)** 开源，详见 `LICENSE`。
-
-## 致谢 / Credits
-
-- 原始插件：HNS Boot Trainer（作者 LINNA）。
-- 本包：0.1 Beta 开源整理版（作者 LINNA；原 2.6 源码仅更新版本标识与作者字段）。
