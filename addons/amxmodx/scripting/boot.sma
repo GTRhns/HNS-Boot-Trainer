@@ -35,7 +35,8 @@ enum { LAYOUT_STACK, LAYOUT_ROW, LAYOUT_LINE, LAYOUT_SINGLE, LAYOUT_HEADRUN, LAY
 new const layoutName[][]={"垂直接力","横排独立","前后独立","单独调整","头顶助跑","自定义叠层"}
 enum { ROLE_AUTO, ROLE_RELAY, ROLE_HOLD, ROLE_RUN }
 new const roleName[][]={"自动","接力跳","固定支撑","助跑跳"}
-new bool:backEdited[PAIRS]
+new bool:backEdited[PAIRS],bool:freeRun[PAIRS],bool:fixedRun[PAIRS]
+new runLength10[PAIRS]
 new layerRole[PAIRS],builtRole[PAIRS],back10[PAIRS],side10[PAIRS],yawOffset[PAIRS],headDist10[PAIRS],builtLayout[33]
 new stableModelIndex[PAIRS],Float:modelRetry[PAIRS],stockT,stockCT
 new Float:groupYaw[33]
@@ -103,7 +104,7 @@ public plugin_precache(){
 public plugin_init(){
     register_plugin("HNS Boot Trainer","0.2 Beta","LINNA")
     log_amx("[BOOT] loaded version 0.2 Beta training_only=1")
-    register_menucmd(register_menuid("BootTraining27"),1023,"choose")
+    register_menucmd(register_menuid("BootTraining271"),1023,"choose")
     register_clcmd("boot_group","groupCmd")
     register_clcmd("boot_count","countCmd")
     register_clcmd("boot_more","moreCmd")
@@ -134,6 +135,8 @@ defaults(id){
     for(new k=id;k<=id+LAST_LANE;k+=32){
         speed[k]=250
         distance10[k]=200
+        freeRun[k]=fixedRun[k]=false
+        runLength10[k]=640
         jumpKind[k]=NORMAL
         dbHeight[k]=15
         wall[k]=false
@@ -225,14 +228,14 @@ bool:allowed(p){
     }
     return true
 }
-enum { MAIN, POINT, OPTIONS, ACTION, CLOCKS, PANEL, TOOLS, EDITOR, SIZESEL, KIND, RELAY, REPEAT, LAYER, FORMATION, CUSTOMCOUNT }
-new const pages[][]={"训练","放置陪练","训练设置","跳跃动作","计时","HUD 显示","陪练管理","数值微调","训练人数","选择跳法","叠人接力","二次起跳","单层设置","训练队形","自定义人数"}
+enum { MAIN, POINT, OPTIONS, ACTION, CLOCKS, PANEL, TOOLS, EDITOR, SIZESEL, KIND, RELAY, REPEAT, LAYER, FORMATION, CUSTOMCOUNT, RUNCONFIG }
+new const pages[][]={"训练","放置陪练","训练设置","跳跃动作","计时","HUD 显示","陪练管理","数值微调","训练人数","选择跳法","叠人接力","二次起跳","单层设置","训练队形","自定义人数","助跑设置"}
 new const styles[][]={"冰蓝","薄荷","琥珀","紫罗兰"}
 new const places[][]={"右上偏中","左上","上方居中","右下"}
 new const views[][]={"关闭","精简","详细"}
-new const fields[][]={"起跳距离","助跑速度","启动等待","普通复位","双击间隔","额外等待","松蹲高度","队形间距","顶墙复位","层间等待","接触后等待","再接触超时","头顶后移","横向偏移","头顶起跳边距","朝向偏移"}
-new const low[]={10,100,0,5,2,0,1,48,0,1,0,5,-120,-120,5,-180},high[]={1000,250,100,100,8,30,80,128,30,20,20,50,240,120,200,180}
-new const standard[]={200,250,3,30,4,0,15,56,1,1,0,20,120,0,40,0}
+new const fields[][]={"起跳边距","助跑速度","启动等待","普通复位","双击间隔","额外等待","松蹲高度","队形间距","顶墙复位","层间等待","接触后等待","再接触超时","头顶后移","横向偏移","头顶起跳边距","朝向偏移","固定助跑距离"}
+new const low[]={10,100,0,5,2,0,1,48,0,1,0,5,-120,-120,5,-180,0},high[]={1000,250,100,100,8,30,80,128,30,20,20,50,240,120,200,180,5120}
+new const standard[]={200,250,3,30,4,0,15,56,1,1,0,20,120,0,40,0,640}
 new pageOf[33],editing[33],activeKeys[33],bool:editorLayer[33]
 slot(id){ return id+focus[id]*32; }
 bool:busy(id){
@@ -279,6 +282,7 @@ readValue(id,f){
         case 13: return side10[slot(id)]
         case 14: return headDist10[slot(id)]
         case 15: return yawOffset[slot(id)]
+        case 16: return runLength10[slot(id)]
     }
     return gap10[slot(id)]
 }
@@ -301,12 +305,13 @@ setValue(id,f,value){
         case 13:{ side10[slot(id)]=value; geometryDirty[id]=true; }
         case 14: headDist10[slot(id)]=value
         case 15:{ yawOffset[slot(id)]=value; geometryDirty[id]=true; }
+        case 16: runLength10[slot(id)]=value
     }
 }
 formatValue(f,value,s[],n){
     if(f==15) formatex(s,n,"%d deg",value)
     else if(f==7) formatex(s,n,"%d u",value)
-    else if(f==0 || f==6 || (f>=12 && f<=14)) formatex(s,n,"%.1f u",value*0.1)
+    else if(f==0 || f==6 || f==16 || (f>=12 && f<=14)) formatex(s,n,"%.1f u",value*0.1)
     else if(f==1) formatex(s,n,"%d u/s",value)
     else formatex(s,n,"%.1f 秒",value*0.1)
 }
@@ -314,6 +319,7 @@ parentOf(id,page){
     switch(page){
         case KIND: return jumpParent[id]
         case EDITOR:{
+            if(editing[id]==16) return RUNCONFIG
             if(editing[id]>=12 || (editing[id]==1 && editorLayer[id])) return LAYER
             if(editing[id]>=10) return REPEAT
             return (editing[id]==9 || (editing[id]==5 && partners[id]>1 && stackLayout(id)))?RELAY:(editing[id]==7?OPTIONS:((editing[id]<2 || editing[id]==5 || editing[id]==6)?ACTION:CLOCKS))
@@ -321,6 +327,7 @@ parentOf(id,page){
         case REPEAT: return RELAY
         case LAYER,FORMATION: return POINT
         case CUSTOMCOUNT: return SIZESEL
+        case RUNCONFIG: return ACTION
         case ACTION,CLOCKS,PANEL,SIZESEL,RELAY: return OPTIONS
     }
     return MAIN
@@ -432,9 +439,17 @@ showPage(id,page){
                 fieldRow(id,4,1)
                 line("")
                 row(5,"恢复距离与速度")
+                row(7,"助跑方式",freeRun[p]?"固定距离":"自动适应")
                 if(jumpKind[p]==DUCKBUG) fieldRow(id,6,6)
             }else if(jumpKind[p]==HEADBOOST) line("^n\d站在陪练头上，面向薄板下方")
             else line("^n\d等待结束后原地跳一次")
+        }
+        case RUNCONFIG:{
+            row(1,"助跑方式",freeRun[p]?"固定距离":"自动适应")
+            fieldRow(id,2,16)
+            line("")
+            line("\d自动：有边缘按边距，无边缘按距离。")
+            line("\d固定：不检测边缘，按距离起跳。")
         }
         case RELAY:{
             row(1,"接力顺序",stackOrders[stackOrder[id]])
@@ -510,7 +525,7 @@ showPage(id,page){
         }
     }
     line("")
-    if(partners[id]>1 && (page==POINT || page==ACTION || page==TOOLS || page==RELAY || page==REPEAT || page==LAYER))
+    if(partners[id]>1 && (page==POINT || page==ACTION || page==RUNCONFIG || page==TOOLS || page==RELAY || page==REPEAT || page==LAYER))
         row(8,"切换陪练",letters[(focus[id]+1)%partners[id]])
     if(page!=MAIN){
         keys|=MENU_KEY_9
@@ -518,7 +533,7 @@ showPage(id,page){
     }
     line("\y0.  \d关闭")
     activeKeys[id]=keys
-    show_menu(id,keys,board,-1,"BootTraining27")
+    show_menu(id,keys,board,-1,"BootTraining271")
 }
 public choose(id,key){
     if(!allowed(id) || key<0 || key>9 || !(activeKeys[id] & (1<<key))) return PLUGIN_HANDLED
@@ -531,7 +546,7 @@ public choose(id,key){
         showPage(id,page)
         return PLUGIN_HANDLED
     }
-    if(busy(id) && (page==POINT || page==ACTION || page==KIND || page==EDITOR || page==SIZESEL || page==RELAY || page==REPEAT || page==LAYER || page==FORMATION || page==CUSTOMCOUNT || (page==CLOCKS && n==5) || (page==TOOLS && n<=4))){
+    if(busy(id) && (page==POINT || page==ACTION || page==RUNCONFIG || page==KIND || page==EDITOR || page==SIZESEL || page==RELAY || page==REPEAT || page==LAYER || page==FORMATION || page==CUSTOMCOUNT || (page==CLOCKS && n==5) || (page==TOOLS && n<=4))){
         client_print(id,print_chat,"[BOOT] 请先复位（主菜单 3），或等待本轮结束。")
         showPage(id,MAIN)
         return PLUGIN_HANDLED
@@ -605,8 +620,13 @@ public choose(id,key){
             editorLayer[id]=false
             if(n==1){ jumpParent[id]=ACTION; page=KIND; }
             else if(n==6){ editing[id]=6; coarse[id]=false; page=EDITOR; }
-            else if(n==5){ distance10[p]=200; speed[p]=250; }
+            else if(n==5){ distance10[p]=200; speed[p]=250; runLength10[p]=640; freeRun[p]=false; }
+            else if(n==7) page=RUNCONFIG
             else{ editing[id]=n==2?5:n-3; coarse[id]=false; page=EDITOR; }
+        }
+        case RUNCONFIG:{
+            if(n==1) freeRun[p]=!freeRun[p]
+            else if(n==2){ editing[id]=16; coarse[id]=false; page=EDITOR; }
         }
         case RELAY:{
             if(n==1) stackOrder[id]=(stackOrder[id]+1)%2
@@ -774,7 +794,11 @@ bool:placeBot(id,p,item){
     new Float:a[3],Float:x[3]
     pev(id,pev_v_angle,a)
     if(item==6){
-        if(bot[p]) client_print(id,print_chat,"[BOOT] 边缘距离 %.1f 单位；-1 表示未找到。",findEdge(p))
+        if(bot[p]){
+            new Float:d=findEdge(p)
+            if(d<0.0) client_print(id,print_chat,"[BOOT] 未检测到边缘，不影响训练；自动按设定助跑距离起跳。")
+            else client_print(id,print_chat,"[BOOT] 边缘距离 %.1f 单位；短平台也可起跳。",d)
+        }
         else client_print(id,print_chat,"[BOOT] 请先生成当前陪练。")
         return false
     }
@@ -842,7 +866,8 @@ configureAt(p,const Float:x[3],Float:yaw){
     deadline[p]=get_gametime()+0.15
     taps[PERSON(p)]=0
     takeoff[p]=0.0
-    edge[p]=isStackSlot(p)?0.0:(wall[p]?0.0:findEdge(p))
+    if(!isStackSlot(p) && !wall[p]) planRun(p)
+    else{ edge[p]=target[p]=0.0; fixedRun[p]=false; }
     spawnFails[p]=0
 }
 bool:placeGroup(id,const Float:anchor[3],Float:yaw){
@@ -1100,6 +1125,21 @@ Float:findEdge(p){
     }
     return -1.0
 }
+// The detected edge is a timing reference, never a prerequisite.
+planRun(p){
+    fixedRun[p]=freeRun[p]
+    if(!fixedRun[p]){
+        edge[p]=findEdge(p)
+        if(edge[p]<0.0) fixedRun[p]=true
+    }
+    if(fixedRun[p]){
+        edge[p]=float(runLength10[p])*0.1
+        target[p]=0.0
+    }else{
+        // A short runway already inside the requested margin jumps immediately.
+        target[p]=float(distance10[p])*0.1
+    }
+}
 bool:createBot(p){
     if(!isTrainingMode()) return false
     new count
@@ -1338,18 +1378,13 @@ public start(id){
             client_print(id,print_chat,"[BOOT] %s 未就绪，请检查起点或复位。",letters[lane(k)])
             return PLUGIN_HANDLED
         }
-        if(!wall[k]){
-            edge[k]=findEdge(k)
-            if(edge[k]<=float(distance10[k])*0.1+1.0){
-                client_print(id,print_chat,"[BOOT] %s 未找到边缘或助跑道过短（%.1f 单位）。",letters[lane(k)],edge[k])
-                return PLUGIN_HANDLED
-            }
-        }
+        if(!wall[k]) planRun(k)
     }
     new Float:now=get_gametime()
     for(new k=id;k<=last;k+=32){
         copySkin(k)
-        target[k]=float(distance10[k])*0.1
+        if(!wall[k] && fixedRun[k] && !freeRun[k])
+            client_print(id,print_chat,"[BOOT] %s 无明确边缘，按 %.1f 单位助跑。",letters[lane(k)],edge[k])
         takeoff[k]=jumpSpeed[k]=duration[k]=0.0
         dbReleased[k]=rider[k]=false
         phase[k]=COUNTDOWN
@@ -1695,12 +1730,9 @@ startStack(id){
         if(builtRole[k]==ROLE_RUN){
             edge[k]=headEdge(k)
             target[k]=float(headDist10[k])*0.1
-            new Float:x[3]
-            pev(bot[k],pev_origin,x)
-            if(edge[k]<target[k]+1.0 || remaining(k,x)<target[k]+1.0){
-                client_print(id,print_chat,"[BOOT] 头顶助跑距离不足，请减小起跳边距或后移。")
-                return PLUGIN_HANDLED
-            }
+            // Stack stability already confirms head contact. If the
+            // runner starts inside the margin, jump without extra runway.
+            fixedRun[k]=false
         }
     }
     new top=bot[id+(stackCount[id]-1)*32]
@@ -1852,7 +1884,7 @@ bool:moveStackBot(p,b,dt,Float:now){
             pev(b,pev_origin,x)
             pev(b,pev_velocity,v)
             new Float:left=remaining(p,x),Float:rate=floatmax(0.0,v[0]*dir[p][0]+v[1]*dir[p][1])
-            if(!headSupportsStable(p) || !relayContact(p,b) || now>deadline[p] || left<target[p]-1.0){
+            if(!headSupportsStable(p) || !relayContact(p,b) || now>deadline[p]){
                 phase[p]=RETURNING
                 client_print(id,print_chat,"[BOOT] 头顶助跑中断，请调整偏移或起跳边距。")
             }else{
@@ -1916,7 +1948,7 @@ bool:moveBot(p,b,dt,Float:now){
         new Float:dx=x[0]-home[p][0],Float:dy=x[1]-home[p][1]
         new Float:left=edge[p]-dx*dir[p][0]-dy*dir[p][1]
         new Float:rate=floatmax(0.0,v[0]*dir[p][0]+v[1]*dir[p][1])
-        if(now>deadline[p] || floatabs(dx*dir[p][1]-dy*dir[p][0])>12.0 || left<target[p]-1.0 || !(pev(b,pev_flags)&FL_ONGROUND)){
+        if(now>deadline[p] || floatabs(dx*dir[p][1]-dy*dir[p][0])>12.0 || !(pev(b,pev_flags)&FL_ONGROUND)){
             client_print(PERSON(p),print_chat,"[BOOT] 助跑中断，请检查道路、冻结时间或碰撞。")
             waitReset(p,now)
             return false
@@ -1926,7 +1958,7 @@ bool:moveBot(p,b,dt,Float:now){
         if(left<=target[p]+rate*float(dt)*0.0005){
             jumpSpeed[p]=rate
             buttons|=IN_JUMP
-            takeoff[p]=left
+            takeoff[p]=fixedRun[p]?floatmax(0.0,edge[p]-left):left
             phase[p]=LIFT
             deadline[p]=now+0.35
         }
@@ -1977,7 +2009,8 @@ hudRowEnglish(p,Float:now,line[],n){
     else if(jumpKind[p]==DUCKBUG) copy(mode,charsmax(mode),"DB")
     else if(jumpKind[p]==HEADBOOST) copy(mode,charsmax(mode),"HEAD")
     else if(wall[p]) copy(mode,charsmax(mode),"WALL")
-    else formatex(mode,charsmax(mode),"RUN %.1fu",distance10[p]*0.1)
+    else if(fixedRun[p]) formatex(mode,charsmax(mode),"RUN %.1fu",edge[p])
+    else formatex(mode,charsmax(mode),"EDGE %.1fu",distance10[p]*0.1)
     new Float:rem=floatmax(0.0,deadline[p]-now)
     switch(phase[p]){
         case COUNTDOWN:{
@@ -2003,7 +2036,7 @@ hudRowEnglish(p,Float:now,line[],n){
         case RUNNING:{
             new Float:x[3]
             pev(bot[p],pev_origin,x)
-            formatex(info,charsmax(info),"Edge  %.1f u",remaining(p,x))
+            formatex(info,charsmax(info),fixedRun[p] && !isStackSlot(p)?"Run left %.1f u":"Edge %.1f u",remaining(p,x))
         }
         case READY: copy(info,charsmax(info),"Ready")
         case BLOCKED: copy(info,charsmax(info),"Clear start")
@@ -2028,7 +2061,8 @@ hudRow(p,Float:now,line[],n){
     else if(jumpKind[p]==DUCKBUG) copy(mode,charsmax(mode),"松蹲")
     else if(jumpKind[p]==HEADBOOST) copy(mode,charsmax(mode),"顶头")
     else if(wall[p]) copy(mode,charsmax(mode),"顶墙")
-    else formatex(mode,charsmax(mode),"助跑 %.1f单位",distance10[p]*0.1)
+    else if(fixedRun[p]) formatex(mode,charsmax(mode),"定距 %.1f单位",edge[p])
+    else formatex(mode,charsmax(mode),"边距 %.1f单位",distance10[p]*0.1)
     new Float:rem=floatmax(0.0,deadline[p]-now)
     switch(phase[p]){
         case COUNTDOWN:{
@@ -2054,7 +2088,7 @@ hudRow(p,Float:now,line[],n){
         case RUNNING:{
             new Float:x[3]
             pev(bot[p],pev_origin,x)
-            formatex(info,charsmax(info),"边距 %.1f单位",remaining(p,x))
+            formatex(info,charsmax(info),fixedRun[p] && !isStackSlot(p)?"剩余 %.1f单位":"边距 %.1f单位",remaining(p,x))
         }
         case READY: copy(info,charsmax(info),"就绪")
         case BLOCKED: copy(info,charsmax(info),"让开起点")
